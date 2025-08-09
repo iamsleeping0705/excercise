@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全功能運動日誌</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .warmup-image-container {
+            position: relative; width: 100%; border-radius: 0.5rem;
+            overflow: hidden; cursor: pointer; background-color: #e5e7eb;
+        }
+        .warmup-image-container img { width: 100%; height: auto; display: block; transition: transform 0.3s ease; }
+        .warmup-image-container:hover img { transform: scale(1.05); }
+        .warmup-image-container .overlay {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: rgba(0, 0, 0, 0.6); color: white;
+            padding: 12px; text-align: center; font-weight: 500;
+        }
+        #notification {
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
+            padding: 12px 24px; color: white; border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: top 0.5s ease-in-out; z-index: 1000;
+        }
+        #notification.show { top: 20px; }
+        #notification.success { background-color: #22c55e; }
+        #notification.error { background-color: #ef4444; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="notification"></div>
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-2xl">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">我的運動日誌</h1>
+            <p class="text-gray-600 mt-2">選擇並記錄今天的訓練吧！</p>
+        </header>
+
+        <!-- Page 1: Main Selection -->
+        <div id="page-main" class="page active">
+            <div class="bg-white p-6 sm:p-8 rounded-xl shadow-md space-y-6">
+                <div>
+                    <label for="training-date" class="block text-sm font-medium text-gray-700 mb-1">訓練日期</label>
+                    <input type="date" id="training-date" required class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">選擇運動類型</label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button id="btn-aerobic" class="text-left p-6 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                            <h3 class="text-xl font-bold">有氧運動</h3>
+                            <p class="mt-1 opacity-90">記錄團體課程，如飛輪、瑜珈等。</p>
+                        </button>
+                        <button id="btn-anaerobic" class="text-left p-6 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition">
+                            <h3 class="text-xl font-bold">無氧運動</h3>
+                            <p class="mt-1 opacity-90">記錄重量訓練的動作與組數。</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page 2: Aerobic Logging -->
+        <div id="page-aerobic" class="page">
+             <div class="bg-white p-6 sm:p-8 rounded-xl shadow-md space-y-6">
+                <h2 class="text-2xl font-bold text-blue-600">記錄有氧運動</h2>
+                <div>
+                    <label for="aerobic-day" class="block text-sm font-medium text-gray-700 mb-1">選擇星期</label>
+                    <select id="aerobic-day" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg">
+                        <option value="" disabled selected>請選擇...</option>
+                        <option value="1">星期一</option><option value="2">星期二</option><option value="3">星期三</option><option value="4">星期四</option><option value="5">星期五</option><option value="6">星期六</option><option value="0">星期日</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="aerobic-class" class="block text-sm font-medium text-gray-700 mb-1">選擇課程</label>
+                    <select id="aerobic-class" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg" disabled>
+                        <option>請先選擇星期</option>
+                    </select>
+                </div>
+                <div class="flex justify-between mt-4">
+                    <button class="btn-back bg-gray-200 text-gray-700 font-bold py-2 px-6 rounded-lg">&larr; 返回</button>
+                    <button id="btn-save-aerobic" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg">儲存紀錄</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page 3: Anaerobic Logging -->
+        <div id="page-anaerobic" class="page">
+            <div class="bg-white p-6 sm:p-8 rounded-xl shadow-md space-y-6">
+                <h2 class="text-2xl font-bold text-purple-600">記錄無氧運動</h2>
+                <div>
+                    <label for="anaerobic-bodypart" class="block text-sm font-medium text-gray-700 mb-1">主要訓練部位</label>
+                    <select id="anaerobic-bodypart" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg">
+                        <option value="" disabled selected>請選擇...</option>
+                        <option value="胸">胸 (Chest)</option><option value="背">背 (Back)</option><option value="腿">腿 (Legs)</option><option value="肩">肩 (Shoulders)</option><option value="核心">核心 (Core)</option>
+                    </select>
+                </div>
+                <div id="anaerobic-warmup-section" class="hidden space-y-2">
+                     <h3 class="text-lg font-semibold text-gray-700">建議暖身動作</h3>
+                     <div id="anaerobic-warmup-display"></div>
+                </div>
+                <hr/>
+                <h3 class="text-lg font-semibold text-gray-700">訓練動作</h3>
+                <div id="exercise-list" class="space-y-4"></div>
+                <button id="add-exercise" class="w-full border-2 border-dashed border-gray-300 text-gray-500 font-semibold py-3 rounded-lg hover:bg-gray-50">
+                    + 新增訓練動作
+                </button>
+                <div class="flex justify-between mt-8">
+                    <button class="btn-back bg-gray-200 text-gray-700 font-bold py-2 px-6 rounded-lg">&larr; 返回</button>
+                    <button id="btn-save-anaerobic" class="bg-purple-600 text-white font-bold py-2 px-6 rounded-lg">儲存紀錄</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Page 4: Summary -->
+        <div id="page-summary" class="page">
+             <div class="bg-white p-6 sm:p-8 rounded-xl shadow-md text-center">
+                <h2 class="text-2xl font-bold text-green-600 mb-4">紀錄完成！已儲存至 Google Sheet！</h2>
+                <div id="summary-details" class="text-left bg-gray-50 p-4 rounded-lg mb-6"></div>
+                <div id="cooldown-section" class="text-left">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">建議收操動作</h3>
+                    <div id="cooldown-link-container"></div>
+                </div>
+                <button onclick="location.reload()" class="mt-8 bg-gray-700 text-white font-bold py-3 px-8 rounded-lg">記錄新的一筆</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const classSchedule = {
+            '1':[{time:'15:00-16:00',name:'懷舊迪斯可',instructor:'Dora 李'},{time:'18:00-19:00',name:'極限戰鬥-(進階)',instructor:'馬修'},{time:'19:10-20:00',name:'基礎飛輪',instructor:'馬修'},{time:'19:10-20:10',name:'POWER PILATES',instructor:'Irin'},{time:'20:20-21:10',name:'飛輪課程',instructor:'Irin'},{time:'20:20-21:20',name:'勁芭蕾',instructor:'Naomi'},{time:'21:30-22:30',name:'STRONG NATION-(進階)',instructor:'郭小D'}],'2':[{time:'10:30-11:20',name:'E-Cycle-間歇循環',instructor:'WeGo'},{time:'12:10-13:10',name:'基礎瑜珈',instructor:'佑真'},{time:'18:00-19:00',name:'皮拉提斯',instructor:'Max'},{time:'19:10-20:00',name:'飛輪課程',instructor:'鮑寶'},{time:'19:10-20:10',name:'全能槓鈴-(進階)',instructor:'XinFu'},{time:'20:20-21:10',name:'飛輪課程',instructor:'鮑寶'},{time:'20:20-21:20',name:'樂活瑜珈',instructor:'XinFu'}],'3':[{time:'15:00-16:00',name:'伸展瑜珈-(樂齡)',instructor:'Ulla'},{time:'18:00-19:00',name:'活力有氧',instructor:'Jahwa'},{time:'19:10-20:00',name:'飛輪課程',instructor:'小湯'},{time:'19:10-20:10',name:'順位瑜珈',instructor:'Jahwa'},{time:'20:20-21:10',name:'基礎飛輪',instructor:'小湯'},{time:'20:20-21:20',name:'武力對決-(進階)',instructor:'Ian'},{time:'21:30-22:30',name:'全能踏板-(進階)',instructor:'小湯'}],'4':[{time:'10:30-11:20',name:'飛輪課程',instructor:'阿箴'},{time:'12:10-13:10',name:'iWALK 愛健走',instructor:'肉迪'},{time:'18:00-19:00',name:'伸展瑜珈',instructor:'Jay C.'},{time:'19:10-20:00',name:'飛輪課程',instructor:'Raymond'},{time:'19:10-20:10',name:'活力躍蹦-(進階)',instructor:'大晉'},{time:'20:20-21:10',name:'飛輪課程-(進階)',instructor:'Cheryl H.'},{time:'20:20-21:20',name:'POWER PILATES',instructor:'大晉'}],'5':[{time:'15:00-16:00',name:'活力躍蹦-(進階)',instructor:'Rika'},{time:'18:00-19:00',name:'ZUMBA',instructor:'Hank W.'},{time:'19:10-20:00',name:'飛輪課程',instructor:'Alex Chen'},{time:'19:10-20:10',name:'核心瑜珈',instructor:'Ming'},{time:'20:20-21:10',name:'飛輪課程',instructor:'Irin'},{time:'20:20-21:20',name:'極限槓鈴',instructor:'Jacky 陳'},{time:'21:30-22:30',name:'樂活瑜珈',instructor:'Irin'}],'6':[{time:'10:10-11:10',name:'基礎瑜珈',instructor:'Anne L.'},{time:'11:20-12:20',name:'拉丁有氧',instructor:'I-Nal'},{time:'15:10-16:00',name:'飛輪課程',instructor:'Darren Z.'},{time:'16:20-17:20',name:'武力對決-(進階)',instructor:'WeGo'},{time:'17:30-18:30',name:'勁芭蕾',instructor:'Naomi'}],'0':[{time:'10:10-11:10',name:'全能踏板-(進階)',instructor:'宥宥'},{time:'11:20-12:20',name:'輕流動',instructor:'宥宥'},{time:'15:10-16:00',name:'基礎飛輪',instructor:'Adam'},{time:'16:20-17:20',name:'全能槓鈴-(進階)',instructor:'Adam'},{time:'17:30-18:30',name:'皮拉提斯',instructor:'Darren Z.'}]
+        };
+        const warmupCooldownMap = {
+            '胸': { warmup: { name: '動態胸部伸展', url: 'https://www.youtube.com/watch?v=0j93d_B1A-s', img: 'https://placehold.co/600x400/3b82f6/ffffff?text=胸部暖身' }, cooldown: { name: '胸部與肩部靜態伸展', url: 'https://www.youtube.com/watch?v=s_2R9bA3s3s' } },
+            '背': { warmup: { name: '貓牛式與胸椎轉體', url: 'https://www.youtube.com/watch?v=2M-IsZ_w4_c', img: 'https://placehold.co/600x400/f97316/ffffff?text=背部暖身' }, cooldown: { name: '背部放鬆伸展', url: 'https://www.youtube.com/watch?v=r0_crTsoG5I' } },
+            '腿': { warmup: { name: '腿推日動態暖身', url: 'https://www.youtube.com/watch?v=Fk2a9_3yv3E', img: 'https://placehold.co/600x400/8b5cf6/ffffff?text=腿部暖身' }, cooldown: { name: '腿部完整靜態伸展', url: 'https://www.youtube.com/watch?v=ci_d-SYjFfM' } },
+            '肩': { warmup: { name: '肩關節綜合暖身', url: 'https://www.youtube.com/watch?v=IKc8G_a8aG8', img: 'https://placehold.co/600x400/0ea5e9/ffffff?text=肩部暖身' }, cooldown: { name: '肩頸放鬆', url: 'https://www.youtube.com/watch?v=Ukv4_gVpC84' } },
+            '核心': { warmup: { name: '核心激活與喚醒', url: 'https://www.youtube.com/watch?v=y21v_k2-e-A', img: 'https://placehold.co/600x400/14b8a6/ffffff?text=核心暖身' }, cooldown: { name: '腹部與核心伸展', url: 'https://www.youtube.com/watch?v=2a5_o_a-p2I' } },
+            'default': { cooldown: { name: '全身緩和伸展', url: 'https://www.youtube.com/watch?v=sR2eSj8O-2c' } }
+        };
+
+        // --- DOM Elements ---
+        const pages = document.querySelectorAll('.page');
+        const dateInput = document.getElementById('training-date');
+        const notificationEl = document.getElementById('notification');
+
+        // --- Functions ---
+        const showPage = (pageId) => {
+            pages.forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        };
+
+        const showNotification = (message, isSuccess) => {
+            notificationEl.textContent = message;
+            notificationEl.className = isSuccess ? 'success' : 'error';
+            notificationEl.classList.add('show');
+            setTimeout(() => notificationEl.classList.remove('show'), 3000);
+        };
+
+        const populateClasses = (day) => {
+            const classSelect = document.getElementById('aerobic-class');
+            classSelect.innerHTML = '<option value="" disabled selected>請選擇課程...</option>';
+            classSelect.disabled = true;
+            if (classSchedule[day]) {
+                classSchedule[day].forEach((c, index) => {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = `${c.time} ${c.name} (${c.instructor})`;
+                    classSelect.appendChild(option);
+                });
+                classSelect.disabled = false;
+            }
+        };
+
+        const addExercise = () => {
+            const list = document.getElementById('exercise-list');
+            const item = document.createElement('div');
+            item.className = 'exercise-item border p-4 rounded-lg relative space-y-3';
+            item.innerHTML = `
+                <button class="remove-exercise absolute top-2 right-3 text-red-500 font-bold">&times;</button>
+                <input type="text" placeholder="器材/動作名稱 (例如: 坐姿划船)" class="exercise-name w-full border-b p-2 text-lg font-semibold">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-sm">訓練工具</label>
+                        <select class="exercise-tool w-full p-2 bg-gray-100 rounded">
+                            <option>自由重量</option><option>機械器材</option><option>其他</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm">公斤數 (kg)</label>
+                        <input type="number" placeholder="20" class="exercise-weight w-full p-2 bg-gray-100 rounded">
+                    </div>
+                    <div>
+                        <label class="text-sm">組數</label>
+                        <input type="number" placeholder="3" class="exercise-sets w-full p-2 bg-gray-100 rounded">
+                    </div>
+                    <div>
+                        <label class="text-sm">次數</label>
+                        <input type="number" placeholder="12" class="exercise-reps w-full p-2 bg-gray-100 rounded">
+                    </div>
+                </div>
+            `;
+            list.appendChild(item);
+            item.querySelector('.remove-exercise').addEventListener('click', () => item.remove());
+        };
+        
+        const generateSummaryHTML = (data) => {
+            let html = `<p><strong>日期:</strong> ${data.date}</p><p><strong>運動類型:</strong> ${data.workoutType}</p>`;
+            if(data.workoutType === '有氧') {
+                html += `<p><strong>課程:</strong> ${data.class.name}</p><p><strong>時間:</strong> ${data.class.time}</p>`;
+            } else {
+                html += `<p><strong>訓練部位:</strong> ${data.bodyPart}</p>`;
+                html += '<strong class="block mt-2">訓練內容:</strong><ul class="list-disc pl-5 mt-1">';
+                data.exercises.forEach(ex => {
+                    html += `<li>${ex.name} (${ex.tool}): ${ex.sets}組 x ${ex.reps}次 @ ${ex.weight}kg</li>`;
+                });
+                html += '</ul>';
+            }
+            return html;
+        };
+
+        const displayAnaerobicWarmup = (part) => {
+            const container = document.getElementById('anaerobic-warmup-display');
+            const section = document.getElementById('anaerobic-warmup-section');
+            const info = warmupCooldownMap[part];
+            if(info && info.warmup) {
+                container.innerHTML = `
+                <a href="${info.warmup.url}" target="_blank" rel="noopener noreferrer" class="warmup-image-container block">
+                    <img src="${info.warmup.img}" alt="${info.warmup.name}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/cccccc/ffffff?text=圖片載入失敗';">
+                    <div class="overlay">點擊觀看【${info.warmup.name}】</div>
+                </a>`;
+                section.classList.remove('hidden');
+            } else {
+                section.classList.add('hidden');
+            }
+        };
+
+        const displayCooldownLink = (data) => {
+            const container = document.getElementById('cooldown-link-container');
+            let info = warmupCooldownMap.default; // Default cooldown
+            if(data.workoutType === '無氧' && warmupCooldownMap[data.bodyPart]) {
+                info = warmupCooldownMap[data.bodyPart];
+            }
+            container.innerHTML = `<a href="${info.cooldown.url}" target="_blank" class="text-blue-600 hover:underline">${info.cooldown.name}</a>`;
+        };
+
+        // --- Event Listeners ---
+        document.getElementById('btn-aerobic').addEventListener('click', () => showPage('page-aerobic'));
+        document.getElementById('btn-anaerobic').addEventListener('click', () => {
+            if(document.getElementById('exercise-list').children.length === 0) addExercise();
+            showPage('page-anaerobic');
+        });
+        document.querySelectorAll('.btn-back').forEach(btn => btn.addEventListener('click', () => showPage('page-main')));
+        document.getElementById('aerobic-day').addEventListener('change', (e) => populateClasses(e.target.value));
+        document.getElementById('anaerobic-bodypart').addEventListener('change', (e) => displayAnaerobicWarmup(e.target.value));
+        document.getElementById('add-exercise').addEventListener('click', addExercise);
+
+        document.getElementById('btn-save-aerobic').addEventListener('click', () => {
+            const day = document.getElementById('aerobic-day').value;
+            const classIndex = document.getElementById('aerobic-class').value;
+            if (!dateInput.value || !day || classIndex === "") {
+                showNotification('請填寫完整資訊！', false);
+                return;
+            }
+            const data = { date: dateInput.value, workoutType: '有氧', class: classSchedule[day][classIndex] };
+            document.getElementById('summary-details').innerHTML = generateSummaryHTML(data);
+            displayCooldownLink(data);
+            sendDataToGoogleSheet(data);
+            showPage('page-summary');
+        });
+
+        document.getElementById('btn-save-anaerobic').addEventListener('click', () => {
+            const bodyPart = document.getElementById('anaerobic-bodypart').value;
+            const exercises = [];
+            let allValid = true;
+            document.querySelectorAll('.exercise-item').forEach(item => {
+                const name = item.querySelector('.exercise-name').value;
+                const tool = item.querySelector('.exercise-tool').value;
+                const sets = item.querySelector('.exercise-sets').value;
+                const reps = item.querySelector('.exercise-reps').value;
+                const weight = item.querySelector('.exercise-weight').value || '0';
+                if(!name || !sets || !reps) allValid = false;
+                exercises.push({ name, tool, sets, reps, weight });
+            });
+
+            if (!dateInput.value || !bodyPart || !allValid) {
+                showNotification('請選擇訓練部位，並填寫所有動作的名稱、組數與次數！', false);
+                return;
+            }
+            const data = { date: dateInput.value, workoutType: '無氧', bodyPart, exercises };
+            document.getElementById('summary-details').innerHTML = generateSummaryHTML(data);
+            displayCooldownLink(data);
+            sendDataToGoogleSheet(data);
+            showPage('page-summary');
+        });
+
+        // --- Init ---
+        dateInput.valueAsDate = new Date();
+
+        // --- Google Sheet Integration ---
+        function sendDataToGoogleSheet(data) {
+            const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRneM9zbkmbn9WJcDlxGPsnXEObSZp0cauCLyBdyn0U74UazBQFnYbCKvtQWeEldVJbw/exec';
+
+            if (GOOGLE_SCRIPT_URL.includes('請將您')) {
+                console.warn('Google Sheet URL尚未設定，資料不會被傳送。');
+                showNotification('Google Sheet尚未設定，資料未儲存。', false);
+                return;
+            }
+
+            fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(() => {})
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('儲存至 Google Sheet 失敗!', false);
+            });
+        }
+    </script>
+</body>
+</html>
